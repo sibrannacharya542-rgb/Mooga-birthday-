@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Mooga moti!</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: #050505;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            color: #fff;
+        }
+
+        /* Matrix Rain Canvas */
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* App Display Layers */
+        .layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 2;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease-in-out;
+        }
+
+        .active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Countdown & Sequence Styling */
+        .matrix-text {
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: #ff4da6;
+            text-shadow: 0 0 10px #ff4da6, 0 0 20px #ff4da6;
+            text-align: center;
+            letter-spacing: 2px;
+            padding: 0 20px;
+        }
+
+        /* Envelope / Interactive Card Front */
+        .card-container {
+            perspective: 1000px;
+            cursor: pointer;
+        }
+        .envelope {
+            width: 220px;
+            height: 280px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(255, 77, 166, 0.4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.5s ease;
+        }
+        .heart-icon {
+            font-size: 3.5rem;
+            color: #ff4da6;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Dual Photo Slideshow Display */
+        .slideshow-card {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            width: 90%;
+            max-width: 450px;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+            text-align: center;
+            transform: translateY(40px);
+            transition: transform 0.6s ease;
+        }
+        .active .slideshow-card {
+            transform: translateY(0);
+        }
+        .wishes-text {
+            font-size: 1.2rem;
+            font-style: italic;
+            margin-bottom: 20px;
+            color: #ff4da6;
+            font-weight: 600;
+            min-height: 50px;
+        }
+        .img-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .img-grid img {
+            width: 100%;
+            height: 240px;
+            object-fit: cover;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .next-btn {
+            background: #ff4da6;
+            color: #fff;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(255, 77, 166, 0.4);
+            transition: background 0.3s;
+        }
+
+        /* Heart Collage Layer */
+        .heart-matrix-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        .floating-pic {
+            position: absolute;
+            width: 65px;
+            height: 65px;
+            object-fit: cover;
+            border: 2px solid #fff;
+            border-radius: 6px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            transition: all 1.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Matrix Fall Canvas Background -->
+    <canvas id="matrix"></canvas>
+
+    <!-- STAGE 1: Sequence Counter & Message Intro -->
+    <div id="stage1" class="layer active">
+        <div id="sequence-text" class="matrix-text">3</div>
+    </div>
+
+    <!-- STAGE 2: Envelope Box -->
+    <div id="stage2" class="layer">
+        <div class="card-container" onclick="openCard()">
+            <div class="envelope">
+                <div class="heart-icon">❤️</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STAGE 3: Message and Photo Cards -->
+    <div id="stage3" class="layer">
+        <div class="slideshow-card">
+            <div id="wishes" class="wishes-text">Happy Birthday, Mooga moti! ❤️</div>
+            <div class="img-grid">
+                <img id="slide-img1" src="1000006286.jpg" alt="Mooga 1">
+                <img id="slide-img2" src="1000006287.jpg" alt="Mooga 2">
+            </div>
+            <button class="next-btn" onclick="nextSlide()">Next ❤️</button>
+        </div>
+    </div>
+
+    <!-- STAGE 4: Scattered Collage Heart Geometry -->
+    <div id="stage4" class="layer">
+        <div class="heart-matrix-container" id="heart-container"></div>
+    </div>
+
+    <script>
+        /* Interactive Digital Stream Background Loop */
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const letters = "0123456789MOOGA MOTIHAPPYBIRTHDAY❤️✨";
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(5, 5, 5, 0.06)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#ff4da6'; 
+            ctx.font = fontSize + 'px arial';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = letters[Math.floor(Math.random() * letters.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 33);
+
+        /* Stage Transition Animations & Text Pipeline */
+        const textSequence = ["3", "2", "1", "HAPPY", "BIRTHDAY", "TO", "MOOGA", "❤️"];
+        let seqIndex = 0;
+        const seqTextElement = document.getElementById('sequence-text');
+
+        const interval = setInterval(() => {
+            seqIndex++;
+            if (seqIndex < textSequence.length) {
+                seqTextElement.innerText = textSequence[seqIndex];
+            } else {
+                clearInterval(interval);
+                switchLayer('stage1', 'stage2');
+            }
+        }, 1200);
+
+        function switchLayer(fromId, toId) {
+            document.getElementById(fromId).classList.remove('active');
+            setTimeout(() => {
+                document.getElementById(toId).classList.add('active');
+            }, 600);
+        }
+
+        /* Photo Album & Message Arrays */
+        let currentSlide = 0;
+        const slidesData = [
+            { text: "Happy Birthday, Mooga moti! ❤️", img1: "1000006286.jpg", img2: "1000006287.jpg" },
+            { text: "As long as you're smiling, I'm happy. Stay sweet and funny mero sanu !", img1: "1000006288.jpg", img2: "1000006289.jpg" }
+        ];
+
+        function openCard() {
+            switchLayer('stage2', 'stage3');
+        }
+
+        function nextSlide() {
+            currentSlide++;
+            if (currentSlide < slidesData.length) {
+                document.getElementById('wishes').innerText = slidesData[currentSlide].text;
+                document.getElementById('slide-img1').src = slidesData[currentSlide].img1;
+                document.getElementById('slide-img2').src = slidesData[currentSlide].img2;
+            } else {
+                switchLayer('stage3', 'stage4');
+                generateHeartMatrix();
+            }
+        }
+
+        /* Algebraic Node Spawning for Final Collage Layout */
+        function generateHeartMatrix() {
+            const container = document.getElementById('heart-container');
+            const totalNodes = 24; // Formulates structural density for heart curve
+            
+            // Re-mapping the 4 original pictures across the multi-photo heart geometry
+            const sourcePics = ["1000006286.jpg", "1000006287.jpg", "1000006288.jpg", "1000006289.jpg"];
+
+            for (let index = 0; index < totalNodes; index++) {
+                const img = document.createElement('img');
+                img.src = sourcePics[index % sourcePics.length]; // Alternates your 4 photos automatically
+                img.classList.add('floating-pic');
+                container.appendChild(img);
+
+                // Heart Shape Coordinate Plotting Map
+                const t = (index / totalNodes) * 2 * Math.PI;
+                const x = 16 * Math.pow(Math.sin(t), 3);
+                const y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+
+                // Size aspect scaling adjustments
+                const scaleX = x * 10; 
+                const scaleY = y * 10;
+
+                setTimeout(() => {
+                    img.style.transform = `translate(calc(-50% + ${scaleX}px), calc(-50% + ${scaleY}px)) scale(1)`;
+                }, 100 + (index * 90)); // Staggered reveal effect
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
